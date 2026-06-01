@@ -1,0 +1,255 @@
+<!DOCTYPE html> 
+<html lang="ru"> 
+<head> 
+    <meta charset="UTF-8"> 
+    <title>Викторина</title> 
+    <style> 
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 50px; 
+        } 
+        .question { 
+            font-size: 20px; 
+            font-weight: bold; 
+            margin: 20px 0; 
+        } 
+        .answer { 
+            display: block; 
+            margin: 10px 0; 
+            padding: 8px; 
+            background: #f0f0f0; 
+            cursor: pointer; 
+        } 
+        .correct { 
+            background: green; 
+            color: white; 
+        } 
+        .wrong { 
+            background: red; 
+            color: white; 
+        } 
+        .progress-bar { 
+            width: 100%; 
+            background: #ddd; 
+            height: 20px; 
+            margin: 20px 0; 
+        } 
+        /* Изменено: цвет прогресса с green на red */ 
+        .progress-fill { 
+            height: 100%; 
+            background: red; 
+            width: 0%; 
+        } 
+        button { 
+            margin: 10px 0; 
+            padding: 10px; 
+            font-size: 16px; 
+        } 
+        .hidden { 
+            display: none; 
+        } 
+    </style> 
+</head> 
+<body> 
+ 
+    <h1>Викторина</h1> 
+ 
+    <div class="progress-bar"> 
+        <div class="progress-fill" id="progressFill"></div> 
+    </div> 
+    <p id="counter">Вопрос 1 из 10</p> 
+ 
+    <div id="quizArea"> 
+        <div class="question" id="questionText"></div> 
+        <div id="answersArea"></div> 
+    </div> 
+ 
+    <button id="showResultsBtn">Результаты</button> 
+ 
+    <div id="resultsModal" class="hidden"> 
+        <h2>Ваш результат</h2> 
+        <p id="scoreText"></p> 
+        <button id="restartBtn">Начать заново</button> 
+    </div> 
+ 
+    <script> 
+        const questions = [ 
+            { 
+                text: "Сколько планет в Солнечной системе?", 
+                answers: ["7", "8", "9", "10"], 
+                correct: 1 
+            }, 
+            { 
+                text: "Какой язык используется для создания стилей веб-страниц?", 
+                answers: ["HTML", "JavaScript", "CSS", "Python"], 
+                correct: 2 
+            }, 
+            { 
+                text: "Кто написал роман 'Война и мир'?", 
+                answers: ["Достоевский", "Толстой", "Чехов", "Пушкин"], 
+                correct: 1 
+            }, 
+            { 
+                text: "Какой химический элемент обозначается символом 'O'?", 
+                answers: ["Золото", "Серебро", "Кислород", "Водород"], 
+                correct: 2 
+            }, 
+            { 
+                text: "В каком году началась Вторая мировая война?", 
+                answers: ["1939", "1941", "1937", "1945"], 
+                correct: 0 
+            }, 
+            { 
+                text: "Что такое RAM?", 
+                answers: ["Постоянная память", "Оперативная память", "Жёсткий диск", 
+"Процессор"], 
+                correct: 1 
+            }, 
+            { 
+                text: "Какой океан самый большой?", 
+                answers: ["Атлантический", "Индийский", "Северный Ледовитый", "Тихий"], 
+                correct: 3 
+            }, 
+            { 
+                text: "Какой цвет получается при смешивании красного и синего?", 
+                answers: ["Зелёный", "Жёлтый", "Фиолетовый", "Оранжевый"], 
+                correct: 2 
+            }, 
+            { 
+                text: "Кто написал 'Гарри Поттера'?", 
+                answers: ["Толкин", "Роулинг", "Мартин", "Кинг"], 
+                correct: 1 
+            }, 
+            { 
+                text: "Какая страна подарила США статую Свободы?", 
+                answers: ["Англия", "Испания", "Франция", "Италия"], 
+                correct: 2 
+            } 
+        ]; 
+ 
+        let currentQuestion = 0; 
+        let userAnswers = []; 
+        let locked = false; 
+ 
+        const questionText = document.getElementById("questionText"); 
+        const answersArea = document.getElementById("answersArea"); 
+        const progressFill = document.getElementById("progressFill"); 
+        const counter = document.getElementById("counter"); 
+        const quizArea = document.getElementById("quizArea"); 
+        const resultsModal = document.getElementById("resultsModal"); 
+        const scoreText = document.getElementById("scoreText"); 
+        const showResultsBtn = document.getElementById("showResultsBtn"); 
+        const restartBtn = document.getElementById("restartBtn"); 
+ 
+        function calculateScore() { 
+            let score = 0; 
+            for (let i = 0; i < questions.length; i++) { 
+                if (userAnswers[i] !== undefined && userAnswers[i] === questions[i].correct) { 
+                    score++; 
+                } 
+            } 
+            return score; 
+        } 
+ 
+        function updateProgress() { 
+            let percent = ((currentQuestion + 1) / questions.length) * 100; 
+            progressFill.style.width = percent + "%"; 
+            counter.textContent = "Вопрос " + (currentQuestion + 1) + " из " + questions.length; 
+        } 
+ 
+        function showQuestion() { 
+            if (currentQuestion >= questions.length) { 
+                showResults(); 
+                return; 
+            } 
+ 
+            let q = questions[currentQuestion]; 
+            questionText.textContent = q.text; 
+ 
+            answersArea.innerHTML = ""; 
+ 
+            for (let i = 0; i < q.answers.length; i++) { 
+                let btn = document.createElement("button"); 
+                btn.textContent = q.answers[i]; 
+                btn.className = "answer"; 
+                 
+                let userChoice = userAnswers[currentQuestion]; 
+                if (userChoice !== undefined) { 
+                    btn.disabled = true; 
+                    if (i === q.correct) { 
+                        btn.classList.add("correct"); 
+                    } 
+                    if (i === userChoice && i !== q.correct) { 
+                        btn.classList.add("wrong"); 
+                    } 
+                } else { 
+                    btn.onclick = (function(answerIndex) { 
+                        return function() { 
+                            if (!locked) { 
+                                checkAnswer(answerIndex); 
+                            } 
+                        }; 
+                    })(i); 
+                } 
+                 
+                answersArea.appendChild(btn); 
+            } 
+ 
+            updateProgress(); 
+        } 
+ 
+        function checkAnswer(selectedIndex) { 
+            locked = true; 
+             
+            userAnswers[currentQuestion] = selectedIndex; 
+             
+            let correctIndex = questions[currentQuestion].correct; 
+             
+            let buttons = document.querySelectorAll(".answer"); 
+            for (let i = 0; i < buttons.length; i++) { 
+                buttons[i].disabled = true; 
+                if (i === correctIndex) { 
+                    buttons[i].classList.add("correct"); 
+                } 
+                if (i === selectedIndex && i !== correctIndex) { 
+                    buttons[i].classList.add("wrong"); 
+                } 
+            } 
+             
+            setTimeout(function() { 
+                currentQuestion++; 
+                locked = false; 
+                showQuestion(); 
+            }, 1000); 
+        } 
+ 
+        function showResults() { 
+            quizArea.classList.add("hidden"); 
+            let score = calculateScore(); 
+            scoreText.textContent = "Вы набрали " + score + " из " + questions.length; 
+            resultsModal.classList.remove("hidden"); 
+        } 
+ 
+        function restartQuiz() { 
+            currentQuestion = 0; 
+            userAnswers = []; 
+            locked = false; 
+             
+            resultsModal.classList.add("hidden"); 
+            quizArea.classList.remove("hidden"); 
+             
+            showQuestion(); 
+        } 
+ 
+        function showResultsImmediately() { 
+            showResults(); 
+        } 
+ 
+        showQuestion(); 
+ 
+        showResultsBtn.onclick = showResultsImmediately; 
+        restartBtn.onclick = restartQuiz; 
+    </script> 
+ 
+</body> 
+</html>
